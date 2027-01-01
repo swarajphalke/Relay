@@ -11,4 +11,5 @@ public sealed class JwtOptions
     public int RefreshTokenDays { get; set; } = 7;
     public string RefreshCookieName { get; set; } = "relay_refresh";
     public bool RequireHttpsCookie { get; set; } = true;
+    public bool CrossSiteCookie { get; set; }
 }

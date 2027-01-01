@@ -93,8 +93,8 @@ public sealed class AuthController : ControllerBase
     private CookieOptions BuildCookieOptions(DateTime expiresAtUtc) => new()
     {
         HttpOnly = true,
-        Secure = _jwtOptions.RequireHttpsCookie && !_environment.IsDevelopment(),
-        SameSite = SameSiteMode.Lax,
+        Secure = _jwtOptions.CrossSiteCookie || (_jwtOptions.RequireHttpsCookie && !_environment.IsDevelopment()),
+        SameSite = _jwtOptions.CrossSiteCookie ? SameSiteMode.None : SameSiteMode.Lax,
         Expires = expiresAtUtc,
         Path = "/api/auth"
     };

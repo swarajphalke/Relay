@@ -172,13 +172,25 @@ if (app.Environment.IsDevelopment())
         options.SwaggerEndpoint("/swagger/v1/swagger.json", "Relay API v1");
         options.RoutePrefix = "swagger";
     });
+}
 
+var autoMigrate = app.Environment.IsDevelopment() || builder.Configuration.GetValue<bool>("Database:AutoMigrate");
+var seedDemoData = app.Environment.IsDevelopment() || builder.Configuration.GetValue<bool>("Database:SeedDemoData");
+
+if (autoMigrate || seedDemoData)
+{
     using var scope = app.Services.CreateScope();
-    var db = scope.ServiceProvider.GetRequiredService<RelayDbContext>();
-    await db.Database.MigrateAsync();
+    if (autoMigrate)
+    {
+        var db = scope.ServiceProvider.GetRequiredService<RelayDbContext>();
+        await db.Database.MigrateAsync();
+    }
 
-    var seeder = scope.ServiceProvider.GetRequiredService<RelayDbSeeder>();
-    await seeder.SeedAsync();
+    if (seedDemoData)
+    {
+        var seeder = scope.ServiceProvider.GetRequiredService<RelayDbSeeder>();
+        await seeder.SeedAsync();
+    }
 }
 
 app.UseCors("ClientPolicy");
