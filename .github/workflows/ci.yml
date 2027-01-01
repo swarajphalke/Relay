@@ -1,0 +1,61 @@
+name: Relay CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  backend:
+    name: Backend (.NET 9 + LocalDB Tests)
+    runs-on: windows-latest
+    env:
+      RELAY_TEST_CONNECTION: "Server=(localdb)\\MSSQLLocalDB;Database=RelayTestDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Start SQL Server LocalDB
+        shell: pwsh
+        run: |
+          sqllocaldb start MSSQLLocalDB
+          sqllocaldb info MSSQLLocalDB
+
+      - name: Restore
+        run: dotnet restore Relay.sln
+
+      - name: Build
+        run: dotnet build Relay.sln --no-restore --configuration Release
+
+      - name: Test
+        run: dotnet test Relay.sln --no-build --configuration Release --verbosity normal
+
+  frontend:
+    name: Frontend (React + TypeScript)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check
+        run: npx tsc --noEmit
+
+      - name: Production build
+        run: npm run build
