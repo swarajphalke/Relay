@@ -205,10 +205,14 @@ if (hangfireOptions.Enabled)
         app.UseHangfireDashboard("/hangfire");
     }
 
-    RecurringJob.AddOrUpdate<SlaBreachMonitorJob>(
-        SlaBreachMonitorJob.RecurringJobId,
-        job => job.ExecuteAsync(CancellationToken.None),
-        Cron.Minutely);
+    using (var hangfireScope = app.Services.CreateScope())
+    {
+        var recurringJobs = hangfireScope.ServiceProvider.GetRequiredService<IRecurringJobManager>();
+        recurringJobs.AddOrUpdate<SlaBreachMonitorJob>(
+            SlaBreachMonitorJob.RecurringJobId,
+            job => job.ExecuteAsync(CancellationToken.None),
+            Cron.Minutely);
+    }
 }
 
 app.MapHealthChecks("/health");
